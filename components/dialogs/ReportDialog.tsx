@@ -69,7 +69,7 @@ export function ReportDialog<TData, TValue>({
     const DEFAULT_CHECK_COL_WIDTH = "100px";
     const checkColWidth = checkboxColumnWidth || DEFAULT_CHECK_COL_WIDTH;
     // Columnas consideradas monetarias para formatear sumatorias
-    const CURRENCY_KEYS = React.useMemo(() => new Set(["valor", "tarifa", "tarifaFlete", "tarifaGestor"]), []);
+    const CURRENCY_KEYS = React.useMemo(() => new Set(["valor", "tarifa", "tarifaFlete", "tarifaFleteFocus", "tarifaGestor", "valorGestor"]), []);
     const currencyFormatter = React.useMemo(() => new Intl.NumberFormat("es-CO", {
         style: "currency",
         currency: "COP",
@@ -125,7 +125,7 @@ export function ReportDialog<TData, TValue>({
         const colKeys = (columns || []).map((c: any) => String(c.accessorKey || c.id)).filter(Boolean);
         const defaults: string[] = [];
         // Elegir sólo columnas numéricas por defecto
-        const numericCandidates = ["cantidadKg", "valor", "cantidad", "tarifa", "tarifaFlete", "tarifaGestor"];
+        const numericCandidates = ["cantidadKg", "valor", "cantidad", "tarifa", "tarifaFlete", "tarifaFleteFocus", "tarifaGestor"];
         numericCandidates.forEach(k => {
             if (colKeys.includes(k)) defaults.push(k);
         });
@@ -304,7 +304,7 @@ export function ReportDialog<TData, TValue>({
             return col;
         });
         return working;
-    }, [columns, showCheckboxes, selectedRows, selectAll, data, rowIdField, showOnlyWithoutFactura, showOnlyWithoutFecFactura, checkColWidth]);
+    }, [columns, showCheckboxes, selectedRows, selectAll, data, rowIdField, showOnlyWithoutFactura, showOnlyWithoutFecFactura, showOnlyWithoutFacturaExt, showOnlyWithoutFecFacturaExt, checkColWidth]);
 
     // Data filtrada según toggle de facturas vacías
     const dataForTable = React.useMemo(() => {
@@ -335,9 +335,8 @@ export function ReportDialog<TData, TValue>({
             ? exportHeaders
             : keys;
 
-        const exportData = showOnlyWithoutFactura || showOnlyWithoutFecFactura ? dataForTable : data;
-
-        await exportToExcel({ keys, headers: hdrs, data: data as any[], title, exportData: exportData as any[] });
+        // dataForTable ya incluye los cuatro filtros de "Vacíos" (y es igual a data si no hay ninguno activo)
+        await exportToExcel({ keys, headers: hdrs, data: data as any[], title, exportData: dataForTable as any[] });
     };
 
     // Manejar asignación de factura

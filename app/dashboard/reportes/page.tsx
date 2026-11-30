@@ -129,6 +129,10 @@ export default function ReportesPage() {
                     { key: "unidades", label: "Unidades", category: "visita", enabled: false, width: "100px" },
                     { key: "unidadEntrega", label: "Unidades de Entrega", category: "visita", enabled: false, width: "150px" },
                     { key: "fleteNombre", label: "Flete", category: "visita", enabled: isReporteResiduos, width: "180px" },
+                    ...(tipoReporte === "reporte6" || tipoReporte === "reporte7" ? [
+                        { key: "fleteFocusNombre", label: "Flete Focus", category: "visita", enabled: true, width: "180px" },
+                        ...(canViewTarifa ? [{ key: "tarifaFleteFocus", label: "Tarifa Flete Focus", category: "visita", enabled: true, width: "160px" }] : []),
+                    ] : []),
                     { key: "gestorNombre", label: "Gestor", category: "visita", enabled: isReporteResiduos, width: "180px" },
                     { key: "cantidadVisita", label: "Cantidad Visita", category: "visita", enabled: isReporteResiduos, width: "130px" },
                     ...(canViewTarifa ? [{ key: "tarifaFlete", label: "Tarifa Flete", category: "visita", enabled: isReporteResiduos, width: "130px" }] : []),
@@ -287,7 +291,7 @@ export default function ReportesPage() {
     };
 
     // Columnas que deben mostrarse con formato monetario (sin alterar el valor original numérico)
-    const CURRENCY_COLUMNS = new Set(["valor", "tarifa", "tarifaFlete", "tarifaGestor", "valorGestor", "tarifaPlanta", "valorPlanta"]);
+    const CURRENCY_COLUMNS = new Set(["valor", "tarifa", "tarifaFlete", "tarifaFleteFocus", "tarifaGestor", "valorGestor", "tarifaPlanta", "valorPlanta"]);
     const currencyFormatter = new Intl.NumberFormat("es-CO", {
         style: "currency",
         currency: "COP",

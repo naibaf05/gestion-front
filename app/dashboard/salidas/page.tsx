@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit, PowerSquare, FileText, Eye, CircleDollarSign, History } from "lucide-react";
+import { Plus, Edit, PowerSquare, FileText, Eye, CircleDollarSign, History, Paperclip } from "lucide-react";
 import { clientService } from "@/services/clientService";
 import { parametrizationService } from "@/services/parametrizationService";
 import { salidaService } from "@/services/salidaService";
@@ -25,6 +25,7 @@ import { UpdateRatesDialog } from "@/components/dialogs/UpdateRatesDialog";
 import { filterPlantasByUser, matchesUserPlantas } from "@/utils/utils";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { HistorialDialog } from "@/components/dialogs/HistorialDialog";
+import { AdjuntosDialog } from "@/components/dialogs/AdjuntosDialog";
 
 export default function SalidasPage() {
   const { user } = useAuth();
@@ -82,6 +83,8 @@ export default function SalidasPage() {
   const [historialOpen, setHistorialOpen] = useState(false);
   const [historialId, setHistorialId] = useState<string>("");
   const [historialLabel, setHistorialLabel] = useState<string>("");
+  const [adjuntosOpen, setAdjuntosOpen] = useState(false);
+  const [adjuntosSalida, setAdjuntosSalida] = useState<Salida | null>(null);
 
   if (user && user.permisos && typeof user.permisos === "string") {
     user.permisos = JSON.parse(user.permisos);
@@ -239,6 +242,11 @@ export default function SalidasPage() {
     setHistorialOpen(true);
   };
 
+  const handleAdjuntos = (salida: Salida) => {
+    setAdjuntosSalida(salida);
+    setAdjuntosOpen(true);
+  };
+
   const handleToggleStatus = async (id: string) => {
     if (confirm("¿Estás seguro de que deseas cambiar el estado de esta salida?")) {
       try {
@@ -342,6 +350,10 @@ export default function SalidasPage() {
                   <TooltipContent>Más acciones</TooltipContent>
                 </Tooltip>
                 <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => handleAdjuntos(salida)}>
+                    <Paperclip className="h-4 w-4" />
+                    Adjuntos
+                  </DropdownMenuItem>
                   {hasPermission("salida.edit") && (
                     <DropdownMenuItem
                       onClick={() => handleToggleStatus(salida.id)}
@@ -477,6 +489,15 @@ export default function SalidasPage() {
         open={ratesPlantaDialogOpen}
         onOpenChange={setRatesPlantaDialogOpen}
         tipo="salida-planta"
+      />
+
+      <AdjuntosDialog
+        open={adjuntosOpen}
+        onOpenChange={setAdjuntosOpen}
+        tipo="salidas"
+        entityId={adjuntosSalida?.id || ""}
+        title={`Adjuntos de Salida ${adjuntosSalida?.num != null ? `RFG${String(adjuntosSalida.num).padStart(5, "0")}` : ""}`}
+        readOnly={!hasPermission("salida.edit")}
       />
 
       <HistorialDialog

@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DatePicker } from "@/components/ui/date-picker"
 import { SelectMultiple, OptionType } from "@/components/ui/select-multiple"
-import { Download } from "lucide-react"
+import { SelectSingle } from "@/components/ui/select-single"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Download, UserPlus } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import type { Sede, User } from "@/types"
 import { clientService } from "@/services/clientService"
@@ -52,6 +54,23 @@ export function BulkAdjuntosDialog({ open, onOpenChange, user }: BulkAdjuntosDia
   )
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [loadingSedes, setLoadingSedes] = useState(false)
+  const [popoverClienteOpen, setPopoverClienteOpen] = useState(false)
+
+  // Clientes derivados de las sedes disponibles para el usuario.
+  const clienteOptions = useMemo(() => {
+    const porId = new Map<string, string>()
+    sedesOptions.forEach((s) => {
+      if (s.clienteId && s.clienteNombre) porId.set(String(s.clienteId), s.clienteNombre)
+    })
+    return Array.from(porId, ([id, nombre]) => ({ id, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre))
+  }, [sedesOptions])
+
+  const handleAgregarPorCliente = (clienteId: string) => {
+    const sedesDelCliente = sedesOptions.filter((s) => String(s.clienteId) === String(clienteId)).map((s) => s.id)
+    if (sedesDelCliente.length === 0) return
+    setSelectedIds((prev) => Array.from(new Set([...prev, ...sedesDelCliente])))
+    setPopoverClienteOpen(false)
+  }
   const [downloading, setDownloading] = useState(false)
 
   useEffect(() => {
@@ -65,6 +84,7 @@ export function BulkAdjuntosDialog({ open, onOpenChange, user }: BulkAdjuntosDia
       setStartString(sStr)
       setEndString(eStr)
       setSelectedIds([])
+      setPopoverClienteOpen(false)
       void loadSedes()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -188,7 +208,31 @@ export function BulkAdjuntosDialog({ open, onOpenChange, user }: BulkAdjuntosDia
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium">Sedes</span>
-              <span className="text-xs text-muted-foreground">{selectedIds.length} seleccionadas</span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">{selectedIds.length} seleccionadas</span>
+                <Popover open={popoverClienteOpen} onOpenChange={setPopoverClienteOpen}>
+                  <PopoverTrigger asChild>
+                    <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={loadingSedes}>
+                      <UserPlus className="h-3.5 w-3.5 mr-1" />
+                      Agregar por cliente
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="w-80">
+                    <div className="space-y-2">
+                      <span className="text-sm font-medium">Agregar todas las sedes de un cliente</span>
+                      <SelectSingle
+                        id="filtroClienteAdjuntos"
+                        placeholder="Selecciona un cliente"
+                        options={clienteOptions}
+                        value=""
+                        onChange={handleAgregarPorCliente}
+                        valueKey="id"
+                        labelKey="nombre"
+                      />
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </div>
             </div>
             {loadingSedes ? (
               <div className="flex items-center justify-center py-6">

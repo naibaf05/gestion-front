@@ -66,6 +66,8 @@ export function CertificadoDialog({
   const [sedeIds, setSedeIds] = useState<string[]>([]);
   const [filtroClienteSedes, setFiltroClienteSedes] = useState("");
   const [popoverClienteOpen, setPopoverClienteOpen] = useState(false);
+  // Resultado de la creación masiva cuando alguna selección no tiene datos.
+  const [resultadoSinDatos, setResultadoSinDatos] = useState<{ nombres: string[]; nombresCreados: string[]; porCliente: boolean } | null>(null);
   const { toast } = useToast();
 
   const esMultiSelect = !certificado && ["1", "2", "7"].includes(String(tipo));
@@ -179,48 +181,60 @@ export function CertificadoDialog({
 
   const handleBulkCreate = async (ids: string[], porCliente: boolean) => {
     setLoading(true);
+    let creados = 0;
     try {
-      // 1) Validar que todos tengan datos antes de crear ninguno.
-      const fallos: string[] = [];
+      // 1) Separar los que tienen datos de los que no, antes de crear ninguno.
+      const conDatos: string[] = [];
+      const nombresSinDatos: string[] = [];
       for (const id of ids) {
         try {
           await generatePdfFor(porCliente ? id : "", porCliente ? "" : id);
-        } catch {
-          fallos.push(nombreDe(id, porCliente));
+          conDatos.push(id);
+        } catch (error: any) {
+          // Cualquier error distinto a "sin datos" detiene el proceso para no reportarlo como falta de información.
+          if (!String(error?.message || "").includes("no se encontraron datos")) {
+            throw new Error(`${nombreDe(id, porCliente)}: ${error?.message || "no se pudo validar la información"}`);
+          }
+          nombresSinDatos.push(nombreDe(id, porCliente));
         }
       }
 
-      if (fallos.length > 0) {
-        toast({
-          title: "No se creó ningún certificado",
-          description: `No se encontraron datos para: ${fallos.join(", ")}. Corrige la selección e intenta de nuevo.`,
-          variant: "error",
-        });
-        return;
-      }
-
-      // 2) Todos tienen datos: crear un certificado por cada uno (sin previsualización).
-      for (const id of ids) {
+      // 2) Crear un certificado por cada uno que tenga datos (sin previsualización).
+      for (const id of conDatos) {
         await certificatesService.createCertificado({
           ...formData,
           clienteId: porCliente ? id : "",
           sedeId: porCliente ? "" : id,
         });
+        creados++;
       }
 
-      toast({
-        title: "Certificados creados",
-        description: `Se crearon ${ids.length} certificados correctamente`,
-        variant: "success",
-      });
-      onSuccess();
-      onOpenChange(false);
+      if (nombresSinDatos.length > 0) {
+        setResultadoSinDatos({ nombres: nombresSinDatos, nombresCreados: conDatos.map(id => nombreDe(id, porCliente)), porCliente });
+      } else {
+        toast({
+          title: "Certificados creados",
+          description: `Se crearon ${creados} certificados correctamente`,
+          variant: "success",
+        });
+      }
+
+      // Si no se creó ninguno, el formulario queda abierto para corregir la selección o las fechas.
+      if (creados > 0) {
+        onSuccess();
+        onOpenChange(false);
+      }
     } catch (error: any) {
+      const detalle = error?.message || "No se pudieron crear los certificados";
       toast({
         title: "Error",
-        description: error?.message || "No se pudieron crear los certificados",
+        description: creados > 0 ? `Se alcanzaron a crear ${creados} certificados. ${detalle}` : detalle,
         variant: "error",
       });
+      if (creados > 0) {
+        onSuccess();
+        onOpenChange(false);
+      }
     } finally {
       setLoading(false);
     }
@@ -309,6 +323,7 @@ export function CertificadoDialog({
   }
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
@@ -502,5 +517,48 @@ export function CertificadoDialog({
         />
       )}
     </Dialog>
+
+    <Dialog open={!!resultadoSinDatos} onOpenChange={(v) => { if (!v) setResultadoSinDatos(null); }}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Resultado de la generación de certificados</DialogTitle>
+        </DialogHeader>
+        <div className="max-h-[60vh] overflow-y-auto space-y-4 text-sm">
+          {resultadoSinDatos?.nombresCreados.length ? (
+            <div className="space-y-2">
+              <p className="font-medium text-green-700">
+                Se crearon los siguientes certificados ({resultadoSinDatos.nombresCreados.length}):
+              </p>
+              <ul className="max-h-48 overflow-y-auto rounded border border-green-200 bg-green-50 p-3 pl-7 list-disc space-y-1">
+                {resultadoSinDatos.nombresCreados.map((nombre, i) => (
+                  <li key={`${nombre}-${i}`}>{nombre}</li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="font-medium">No se creó ningún certificado.</p>
+          )}
+          <div className="space-y-2">
+            <p className="font-medium text-red-700">
+              No se crearon los siguientes certificados ({resultadoSinDatos?.nombres.length}):
+            </p>
+            <p className="text-gray-600">
+              {resultadoSinDatos?.porCliente ? "Estos clientes" : "Estas sedes"} no tienen datos en el rango de fechas indicado o su certificado ya fue generado.
+            </p>
+            <ul className="max-h-48 overflow-y-auto rounded border border-red-200 bg-red-50 p-3 pl-7 list-disc space-y-1">
+              {resultadoSinDatos?.nombres.map((nombre, i) => (
+                <li key={`${nombre}-${i}`}>{nombre}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button type="button" onClick={() => setResultadoSinDatos(null)}>
+            Aceptar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }
