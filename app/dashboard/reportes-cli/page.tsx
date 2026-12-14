@@ -177,6 +177,8 @@ export default function ReportesCliPage() {
                     { key: "tipoResiduo", label: "Producto", category: "visita", enabled: true, width: "180px" },
                     { key: "numFactura", label: "Número Factura", category: "visita", enabled: true, width: "150px" },
                     { key: "fecFactura", label: "Fecha Factura", category: "visita", enabled: true, width: "120px" },
+                    { key: "numFacturaExt", label: "Número Factura Externa", category: "visita", enabled: true, width: "180px" },
+                    { key: "fecFacturaExt", label: "Fecha Factura Externa", category: "visita", enabled: true, width: "150px" },
                     { key: "fechaRecibo", label: "Fecha Recibo", category: "visita", enabled: true, width: "150px" },
                     ...(canViewTarifa ? [{ key: "tarifa", label: "Tarifa", category: "visita", enabled: true, width: "150px" }] : []),
                     ...(canViewTarifa ? [{ key: "valor", label: "Valor", category: "visita", enabled: true, width: "150px" }] : []),

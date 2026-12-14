@@ -198,6 +198,8 @@ export default function ReportesPage() {
                     { key: "tipoResiduo", label: "Producto", category: "visita", enabled: true, width: "180px" },
                     { key: "numFactura", label: "Número Factura", category: "visita", enabled: true, width: "150px" },
                     { key: "fecFactura", label: "Fecha Factura", category: "visita", enabled: true, width: "120px" },
+                    { key: "numFacturaExt", label: "N\u00famero Factura Externa", category: "visita", enabled: true, width: "180px" },
+                    { key: "fecFacturaExt", label: "Fecha Factura Externa", category: "visita", enabled: true, width: "150px" },
                     { key: "fechaRecibo", label: "Fecha Recibo", category: "visita", enabled: true, width: "150px" },
                     ...(canViewTarifa ? [{ key: "tarifa", label: "Tarifa", category: "visita", enabled: true, width: "150px" }] : []),
                     ...(canViewTarifa ? [{ key: "valor", label: "Valor", category: "visita", enabled: true, width: "150px" }] : []),
@@ -416,7 +418,9 @@ export default function ReportesPage() {
     const asignarFacturaExterna = async (selectedRows: any[], invoiceNumber: string, invoiceDate?: string) => {
         setLoading(true);
         try {
-            const rowsSalidasExternas = selectedRows.filter((row: any) => Number(row?.id) < 0);
+            const rowsSalidasExternas = tipoReporte === "reporte4"
+                ? selectedRows
+                : selectedRows.filter((row: any) => Number(row?.id) < 0);
             if (rowsSalidasExternas.length === 0) {
                 toast({
                     title: "Sin registros de Salidas Externas",
@@ -764,7 +768,7 @@ export default function ReportesPage() {
                 rowIdField="id"
                 onAssignInvoice={(selectedRows, invoiceNumber, invoiceDate) => asignarFactura(selectedRows, invoiceNumber, invoiceDate)}
                 onAssignInvoiceExterna={(selectedRows, invoiceNumber, invoiceDate) => asignarFacturaExterna(selectedRows, invoiceNumber, invoiceDate)}
-                showAssignInvoiceExterna={hasPermission("reportes.assign") && (tipoReporte === "reporte1" || tipoReporte === "reporte6" || tipoReporte === "reporte7")}
+                showAssignInvoiceExterna={hasPermission("reportes.assign") && (tipoReporte === "reporte4" || tipoReporte === "reporte1" || tipoReporte === "reporte6" || tipoReporte === "reporte7")}
                 showCreateExternalCertificates={hasPermission("certificados.edit") && (tipoReporte === "reporte7" || tipoReporte === "reporte6")}
                 onCreateExternalCertificates={crearCertificadosExternos}
                 tipoReporte={tipoReporte}
